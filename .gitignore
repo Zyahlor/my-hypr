@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.bak*
+*.old
+.DS_Store
+cached_layouts

@@ -1,0 +1,17 @@
+# Quickshell & UI widgets
+quickshell-git
+wlogout
+
+# Themes, Icons, Cursors & Qt plugins
+adw-gtk-theme-git
+bibata-cursor-theme-bin
+breeze-plus
+darkly-bin
+qt6-avif-image-plugin
+
+# Fonts for illogical-impulse
+otf-space-grotesk
+ttf-material-symbols-variable-git
+ttf-readex-pro
+ttf-rubik-vf
+ttf-twemoji
