@@ -8,7 +8,9 @@
     "decoration:blur:brightness": 1,
     "decoration:blur:vibrancy": 0.5,
     "decoration:blur:xray": true,
-    "decoration:blur:popups": false,
+    "decoration:blur:popups": true,
+    "decoration:blur:popups_ignorealpha": 0.6,
+    "decoration:blur:input_methods": true,
     "decoration:blur:ignore_opacity": true,
     "decoration:rounding": 22,
     "decoration:rounding_power": 2.5,
@@ -37,6 +39,13 @@
     "general:allow_tearing": true
   },
   "blurAllApps": false,
+  "blurPopupsAll": true,
+  "layerIgnoreAlpha": 0.55,
+  "shellTransparency": {
+    "enable": true,
+    "bg": 0.75,
+    "content": 0.85
+  },
   "appRules": [
     {
       "class": "kitty",
@@ -82,5 +91,12 @@
       "action": "overview"
     }
   ],
-  "keybinds": []
+  "keybinds": [],
+  "anim": {
+    "windowsSpeed": 1.5,
+    "moveSpeed": 1.5,
+    "workspaceSpeed": 3.5,
+    "layerSpeed": 1.7,
+    "workspaceStyle": "slide"
+  }
 }

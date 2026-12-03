@@ -125,6 +125,11 @@ install_quickshell_config() {
         rm -rf "$target"
         git clone --depth=1 https://github.com/pctrade/end4-pC.git "$target"
     fi
+    # Cho phép các popup phụ (Lịch, RAM/CPU, Clock Widget...) ăn độ trong suốt & blur
+    local app_qml="$target/modules/common/Appearance.qml"
+    if [[ -f "$app_qml" ]]; then
+        sed -i 's|property color colUiPopupBackground: Config?.options.appearance.uiBackground === "oled" ? "#000000" : colLayer1Base|property color colUiPopupBackground: Config?.options.appearance.uiBackground === "oled" ? ColorUtils.transparentize("#000000", root.backgroundTransparency) : ColorUtils.transparentize(colLayer1Base, root.backgroundTransparency)|g' "$app_qml"
+    fi
     ok "Quickshell end4-pC đã sẵn sàng."
 }
 

@@ -7,6 +7,7 @@ import sys
 
 STATE_PATH = os.path.expanduser("~/.config/hypr/custom/tweaks_state.json")
 LUA_PATH = os.path.expanduser("~/.config/hypr/custom/tweaks.lua")
+II_CONFIG_PATH = os.path.expanduser("~/.config/illogical-impulse/config.json")
 
 OPTIONS = [
     # Blur
@@ -19,6 +20,8 @@ OPTIONS = [
     ("decoration:blur:vibrancy", "float"),
     ("decoration:blur:xray", "bool"),
     ("decoration:blur:popups", "bool"),
+    ("decoration:blur:popups_ignorealpha", "float"),
+    ("decoration:blur:input_methods", "bool"),
     ("decoration:blur:ignore_opacity", "bool"),
     # Window & Borders
     ("decoration:rounding", "int"),
@@ -60,6 +63,15 @@ DEFAULT_GESTURES = [
     {"fingers": 4, "direction": "up", "action": "overview"},
     {"fingers": 4, "direction": "down", "action": "overview"},
 ]
+
+
+DEFAULT_ANIM = {
+    "windowsSpeed": 3.0,
+    "moveSpeed": 3.0,
+    "workspaceSpeed": 7.0,
+    "layerSpeed": 2.7,
+    "workspaceStyle": "slide",
+}
 
 
 def lua_escape(s: str) -> str:
@@ -108,6 +120,39 @@ def get_running_apps() -> list[str]:
         return []
 
 
+def read_shell_transparency() -> dict:
+    default = {"enable": True, "bg": 0.11, "content": 0.57}
+    if not os.path.exists(II_CONFIG_PATH):
+        return default
+    try:
+        cfg = json.load(open(II_CONFIG_PATH, "r", encoding="utf-8"))
+        tr = cfg.get("appearance", {}).get("transparency", {})
+        return {
+            "enable": bool(tr.get("enable", True)),
+            "bg": round(float(tr.get("backgroundTransparency", 0.11)), 2),
+            "content": round(float(tr.get("contentTransparency", 0.57)), 2),
+        }
+    except Exception:
+        return default
+
+
+def set_shell_transparency(enable: bool, bg: float, content: float) -> None:
+    if not os.path.exists(II_CONFIG_PATH):
+        return
+    try:
+        with open(II_CONFIG_PATH, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        tr = cfg.setdefault("appearance", {}).setdefault("transparency", {})
+        tr["enable"] = bool(enable)
+        tr["automatic"] = False
+        tr["backgroundTransparency"] = round(float(bg), 3)
+        tr["contentTransparency"] = round(float(content), 3)
+        with open(II_CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
+
+
 def read_state() -> dict:
     live_options = {k: get_option(k, t) for k, t in OPTIONS}
     saved = {}
@@ -121,11 +166,57 @@ def read_state() -> dict:
     return {
         "options": live_options,
         "blurAllApps": bool(saved.get("blurAllApps", False)),
+        "blurPopupsAll": bool(saved.get("blurPopupsAll", False)),
+        "layerIgnoreAlpha": round(float(saved.get("layerIgnoreAlpha", 0.20)), 2),
+        "shellTransparency": read_shell_transparency(),
         "appRules": saved.get("appRules", []),
         "gestures": saved.get("gestures", DEFAULT_GESTURES),
         "keybinds": saved.get("keybinds", []),
+        "anim": saved.get("anim", DEFAULT_ANIM),
         "runningApps": get_running_apps(),
     }
+
+
+def set_anim_live(field: str, raw_val: str) -> None:
+    if field == "windowsSpeed":
+        v = max(0.5, float(raw_val))
+        v_out = max(0.5, round(v * 0.7, 2))
+        for spec in (
+            f"windowsIn,1,{v:.2f},emphasizedDecel,popin 80%",
+            f"fadeIn,1,{v:.2f},emphasizedDecel",
+            f"windowsOut,1,{v_out:.2f},emphasizedDecel,popin 90%",
+            f"fadeOut,1,{v_out:.2f},emphasizedDecel",
+        ):
+            subprocess.run(["hyprctl", "keyword", "animation", spec], check=False, stdout=subprocess.DEVNULL)
+    elif field == "moveSpeed":
+        v = max(0.5, float(raw_val))
+        subprocess.run(["hyprctl", "keyword", "animation", f"windowsMove,1,{v:.2f},emphasizedDecel,slide"], check=False, stdout=subprocess.DEVNULL)
+    elif field == "workspaceSpeed":
+        v = max(0.5, float(raw_val))
+        style = "slide"
+        if os.path.exists(STATE_PATH):
+            try:
+                style = json.load(open(STATE_PATH)).get("anim", {}).get("workspaceStyle", "slide")
+            except Exception:
+                pass
+        subprocess.run(["hyprctl", "keyword", "animation", f"workspaces,1,{v:.2f},menu_decel,{style}"], check=False, stdout=subprocess.DEVNULL)
+    elif field == "layerSpeed":
+        v = max(0.5, float(raw_val))
+        v_out = max(0.5, round(v * 0.9, 2))
+        for spec in (
+            f"layersIn,1,{v:.2f},emphasizedDecel,popin 93%",
+            f"layersOut,1,{v_out:.2f},menu_accel,popin 94%",
+        ):
+            subprocess.run(["hyprctl", "keyword", "animation", spec], check=False, stdout=subprocess.DEVNULL)
+    elif field == "workspaceStyle":
+        style = raw_val
+        v = 7.0
+        if os.path.exists(STATE_PATH):
+            try:
+                v = float(json.load(open(STATE_PATH)).get("anim", {}).get("workspaceSpeed", 7.0))
+            except Exception:
+                pass
+        subprocess.run(["hyprctl", "keyword", "animation", f"workspaces,1,{v:.2f},menu_decel,{style}"], check=False, stdout=subprocess.DEVNULL)
 
 
 def set_live(key: str, raw_val: str) -> None:
@@ -198,6 +289,35 @@ def generate_lua(state: dict) -> str:
     if state.get("blurAllApps", False):
         lines.append("-- === Allow Blur on All Windows ===")
         lines.append('hl.window_rule({ match = { class = ".*" }, no_blur = false })')
+        lines.append("")
+
+    # 2b. Blur all Menus, Sub-Popups & Quickshell layers
+    if state.get("blurPopupsAll", False):
+        ia = round(float(state.get("layerIgnoreAlpha", 0.20)), 2)
+        lines.append("-- === Blur Menus, Sub-Popups & Quickshell Layers ===")
+        lines.append('hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = false })')
+        for ns in (
+            "quickshell:.*",
+            "quickshell:popup",
+            "quickshell:popupMorph",
+            "quickshell:mediaControls",
+            "quickshell:overlay",
+            "quickshell:notificationPopup",
+            "quickshell:bar",
+            "quickshell:dock",
+            "quickshell:sidebarLeft",
+            "quickshell:sidebarRight",
+            "quickshell:overview",
+            "quickshell:cheatsheet",
+            "quickshell:hypr-tweaks",
+            "gtk-layer-shell",
+            "gtk4-layer-shell",
+            "launcher",
+            "notifications",
+            "logout_dialog",
+        ):
+            lines.append(f'hl.layer_rule({{ match = {{ namespace = "{ns}" }}, blur = true, blur_popups = true, ignore_alpha = {ia:.2f} }})')
+        lines.append('hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })')
         lines.append("")
 
     # 3. Per-app Window Rules (Blur, Active/Inactive Opacity, Float, No Dim)
@@ -284,11 +404,39 @@ def generate_lua(state: dict) -> str:
             lines.append(f'hl.bind("{combo_esc}", {dsp}, {{ description = "{desc}" }})')
         lines.append("")
 
+    # 6. Animation Speeds & Styles
+    anim = state.get("anim", {})
+    if anim:
+        ws = max(0.5, float(anim.get("windowsSpeed", 3.0)))
+        ws_out = max(0.5, round(ws * 0.7, 2))
+        ms = max(0.5, float(anim.get("moveSpeed", 3.0)))
+        wks = max(0.5, float(anim.get("workspaceSpeed", 7.0)))
+        ls = max(0.5, float(anim.get("layerSpeed", 2.7)))
+        ls_out = max(0.5, round(ls * 0.9, 2))
+        wstyle = lua_escape(str(anim.get("workspaceStyle", "slide")))
+        lines.append("-- === Animation Speeds ===")
+        lines.append(f'hl.animation({{ leaf = "windowsIn", enabled = true, speed = {ws:.2f}, bezier = "emphasizedDecel", style = "popin 80%" }})')
+        lines.append(f'hl.animation({{ leaf = "fadeIn", enabled = true, speed = {ws:.2f}, bezier = "emphasizedDecel" }})')
+        lines.append(f'hl.animation({{ leaf = "windowsOut", enabled = true, speed = {ws_out:.2f}, bezier = "emphasizedDecel", style = "popin 90%" }})')
+        lines.append(f'hl.animation({{ leaf = "fadeOut", enabled = true, speed = {ws_out:.2f}, bezier = "emphasizedDecel" }})')
+        lines.append(f'hl.animation({{ leaf = "windowsMove", enabled = true, speed = {ms:.2f}, bezier = "emphasizedDecel", style = "slide" }})')
+        lines.append(f'hl.animation({{ leaf = "layersIn", enabled = true, speed = {ls:.2f}, bezier = "emphasizedDecel", style = "popin 93%" }})')
+        lines.append(f'hl.animation({{ leaf = "layersOut", enabled = true, speed = {ls_out:.2f}, bezier = "menu_accel", style = "popin 94%" }})')
+        lines.append(f'hl.animation({{ leaf = "workspaces", enabled = true, speed = {wks:.2f}, bezier = "menu_decel", style = "{wstyle}" }})')
+        lines.append("")
+
     return "\n".join(lines)
 
 
 def save_state(json_str: str) -> None:
     state = json.loads(json_str)
+    if "shellTransparency" in state:
+        st_tr = state["shellTransparency"]
+        set_shell_transparency(
+            st_tr.get("enable", True),
+            st_tr.get("bg", 0.35),
+            st_tr.get("content", 0.55),
+        )
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(STATE_PATH, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2, ensure_ascii=False)
@@ -341,6 +489,10 @@ def main() -> None:
         print(json.dumps(get_running_apps(), ensure_ascii=False))
     elif args[0] == "--set" and len(args) >= 3:
         set_live(args[1], args[2])
+    elif args[0] == "--set-anim" and len(args) >= 3:
+        set_anim_live(args[1], args[2])
+    elif args[0] == "--set-shell-tr" and len(args) >= 4:
+        set_shell_transparency(args[1].lower() == "true", float(args[2]), float(args[3]))
     elif args[0] == "--save" and len(args) >= 2:
         save_state(args[1])
     elif args[0] == "--reset":

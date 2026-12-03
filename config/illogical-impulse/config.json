@@ -47,9 +47,9 @@
             "type": "auto"
         },
         "transparency": {
-            "automatic": true,
-            "backgroundTransparency": 0.10751396648044692,
-            "contentTransparency": 0.57,
+            "automatic": false,
+            "backgroundTransparency": 0.6,
+            "contentTransparency": 0.85,
             "enable": true
         },
         "uiBackground": "themed",

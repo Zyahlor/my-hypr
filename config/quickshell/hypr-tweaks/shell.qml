@@ -32,9 +32,19 @@ ShellRoot {
     // Full state
     property var options: ({})
     property bool blurAllApps: false
+    property bool blurPopupsAll: false
+    property real layerIgnoreAlpha: 0.20
+    property var shellTransparency: ({ enable: true, bg: 0.11, content: 0.57 })
     property var appRules: []
     property var gestures: []
     property var keybinds: []
+    property var anim: ({
+        windowsSpeed: 3.0,
+        moveSpeed: 3.0,
+        workspaceSpeed: 7.0,
+        layerSpeed: 2.7,
+        workspaceStyle: "slide"
+    })
     property var runningApps: []
 
     property bool dirty: false
@@ -67,9 +77,11 @@ ShellRoot {
             { type: "slider", key: "decoration:blur:contrast",       label: "Độ tương phản (Contrast)", desc: "Tương phản nền phía sau blur", min: 0.50, max: 2.00, step: 0.02, decimals: 2 },
             { type: "slider", key: "decoration:blur:brightness",     label: "Độ sáng (Brightness)",     desc: "Độ sáng lớp kính mờ", min: 0.50, max: 2.00, step: 0.02, decimals: 2 },
             { type: "slider", key: "decoration:blur:vibrancy",       label: "Độ rực màu (Vibrancy)",    desc: "Tăng độ bão hòa màu xuyên qua kính mờ", min: 0.0, max: 1.0, step: 0.05, decimals: 2 },
-            { type: "toggle", key: "decoration:blur:xray",           label: "X-Ray Blur",               desc: "Nhìn xuyên thẳng xuống hình nền (tiết kiệm GPU)" },
-            { type: "toggle", key: "decoration:blur:popups",         label: "Làm mờ Popups / Menu",     desc: "Áp dụng blur cho menu chuột phải & popup" },
-            { type: "toggle", key: "decoration:blur:ignore_opacity", label: "Blur độc lập độ mờ",       desc: "Giữ kính mờ đẹp ngay cả khi độ trong suốt thấp" }
+            { type: "toggle", key: "decoration:blur:xray",                label: "X-Ray Blur",                    desc: "Nhìn xuyên thẳng xuống hình nền (tiết kiệm GPU)" },
+            { type: "toggle", key: "decoration:blur:popups",              label: "Làm mờ Popups / Menu chuột phải", desc: "Áp dụng blur cho menu ngữ cảnh & popup ứng dụng" },
+            { type: "slider", key: "decoration:blur:popups_ignorealpha",  label: "Ngưỡng alpha Popup ứng dụng",   desc: "Càng nhỏ càng dễ ăn blur trên menu trong suốt (0.0–0.9)", min: 0.0, max: 0.90, step: 0.05, decimals: 2 },
+            { type: "toggle", key: "decoration:blur:input_methods",       label: "Làm mờ khung gõ Fcitx5",        desc: "Áp dụng blur cho popup bộ gõ tiếng Việt" },
+            { type: "toggle", key: "decoration:blur:ignore_opacity",      label: "Blur độc lập độ mờ",            desc: "Giữ kính mờ đẹp ngay cả khi độ trong suốt thấp" }
         ],
         window: [
             { type: "slider", key: "decoration:rounding",         label: "Bo góc cửa sổ (Rounding)",     desc: "Độ bo tròn 4 góc cửa sổ (px)", min: 0, max: 36, step: 1, decimals: 0 },
@@ -130,6 +142,19 @@ ShellRoot {
         { id: "close",      label: "Đóng cửa sổ" },
         { id: "fullscreen", label: "Fullscreen" },
         { id: "float",      label: "Float / Tile" }
+    ]
+
+    readonly property var animControls: [
+        { field: "windowsSpeed",   label: "Tốc độ mở / đóng cửa sổ",   desc: "Số càng nhỏ càng nhanh (1.0 = siêu nhanh, 3.0 = mặc định, 8.0 = chậm mượt)", min: 0.5, max: 8.0, step: 0.2 },
+        { field: "moveSpeed",      label: "Tốc độ di chuyển cửa sổ",    desc: "Thời gian trượt khi sắp xếp/di chuyển cửa sổ", min: 0.5, max: 8.0, step: 0.2 },
+        { field: "workspaceSpeed", label: "Tốc độ chuyển Workspace",    desc: "Thời gian chuyển giữa các workspace (mặc định 7.0)", min: 1.0, max: 12.0, step: 0.5 },
+        { field: "layerSpeed",     label: "Tốc độ Popup / Bar / Menu",  desc: "Thời gian hiện sidebar, menu, popup", min: 0.5, max: 6.0, step: 0.2 }
+    ]
+    readonly property var workspaceStyles: [
+        { id: "slide",     label: "Trượt ngang (slide)" },
+        { id: "slidevert", label: "Trượt dọc (slidevert)" },
+        { id: "fade",      label: "Mờ dần (fade)" },
+        { id: "slidefade", label: "Trượt + Mờ (slidefade)" }
     ]
 
     readonly property var presets: [
@@ -326,13 +351,36 @@ ShellRoot {
         statusText = "Đã áp dụng preset \"" + presetObj.name + "\" • Bấm \"Lưu & Áp dụng\" để giữ vĩnh viễn";
     }
 
+    function setAnimLive(field, val) {
+        let next = Object.assign({}, anim);
+        next[field] = val;
+        anim = next;
+        dirty = true;
+        statusText = "Đã đổi tốc độ animation trực tiếp • Bấm \"Lưu & Áp dụng\" để giữ vĩnh viễn";
+        Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/scripts/hypr_tweaks.py", "--set-anim", field, String(val)]);
+    }
+
+    function setShellTrLive(enable, bg, content) {
+        shellTransparency = { enable: enable, bg: bg, content: content };
+        dirty = true;
+        statusText = "Đã chỉnh độ trong suốt kính mờ hệ thống trực tiếp!";
+        Quickshell.execDetached([
+            "python3", Quickshell.env("HOME") + "/scripts/hypr_tweaks.py",
+            "--set-shell-tr", String(enable), String(bg), String(content)
+        ]);
+    }
+
     function saveAll() {
         const payload = {
             options: options,
             blurAllApps: blurAllApps,
+            blurPopupsAll: blurPopupsAll,
+            layerIgnoreAlpha: layerIgnoreAlpha,
+            shellTransparency: shellTransparency,
             appRules: appRules,
             gestures: gestures,
-            keybinds: keybinds
+            keybinds: keybinds,
+            anim: anim
         };
         statusText = "Đang lưu và reload Hyprland...";
         saveProc.command = ["python3", Quickshell.env("HOME") + "/scripts/hypr_tweaks.py", "--save", JSON.stringify(payload)];
@@ -349,9 +397,13 @@ ShellRoot {
             const data = JSON.parse(text);
             root.options = data.options || {};
             root.blurAllApps = Boolean(data.blurAllApps);
+            root.blurPopupsAll = Boolean(data.blurPopupsAll);
+            root.layerIgnoreAlpha = data.layerIgnoreAlpha !== undefined ? Number(data.layerIgnoreAlpha) : 0.20;
+            if (data.shellTransparency) root.shellTransparency = data.shellTransparency;
             root.appRules = data.appRules || [];
             root.gestures = data.gestures || [];
             root.keybinds = data.keybinds || [];
+            if (data.anim) root.anim = data.anim;
             root.runningApps = data.runningApps || [];
         } catch (e) {
             console.warn("[HyprTweaks] JSON error:", e);
@@ -708,6 +760,139 @@ ShellRoot {
                                                 root.dirty = true;
                                                 root.statusText = "Đã đổi chế độ Blur toàn bộ app • Bấm \"Lưu & Áp dụng\" để có hiệu lực";
                                             });
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ===== TAB 0: BLUR MENUS & SUB-POPUPS CARD =====
+                            Rectangle {
+                                visible: root.currentTab === 0
+                                Layout.fillWidth: true
+                                implicitHeight: blurPopupsCol.implicitHeight + 26
+                                radius: 16
+                                color: root.colorOf("secondary_container", "#41474d")
+                                border.width: 1
+                                border.color: Qt.alpha(root.colorOf("primary", "#bdc8d3"), 0.30)
+
+                                ColumnLayout {
+                                    id: blurPopupsCol
+                                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                    spacing: 10
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 12
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text {
+                                                text: "Blur toàn bộ Menu, Popup phụ & Quickshell Layers"
+                                                font.family: "Google Sans Flex"
+                                                font.pixelSize: 14
+                                                font.weight: Font.DemiBold
+                                                color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            }
+                                            Text {
+                                                text: "Bật kính mờ cho menu chuột phải, popup phụ Quickshell, media controls, dock, sidebar & thông báo."
+                                                font.family: "Google Sans Flex"
+                                                font.pixelSize: 12
+                                                color: Qt.alpha(root.colorOf("on_secondary_container", "#dde3ea"), 0.85)
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                        Loader {
+                                            sourceComponent: m3SwitchComp
+                                            onLoaded: {
+                                                item.checked = Qt.binding(() => root.blurPopupsAll);
+                                                item.toggled.connect((v) => {
+                                                    root.blurPopupsAll = v;
+                                                    if (v) root.setLive("decoration:blur:popups", true);
+                                                    root.dirty = true;
+                                                    root.statusText = "Đã đổi Blur Menu/Popup phụ • Bấm \"Lưu & Áp dụng\" để có hiệu lực";
+                                                });
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        Text {
+                                            text: "Độ trong suốt nền Popup/Sidebar:"
+                                            font.family: "Google Sans Flex"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 210
+                                        }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.00; to: 0.75; stepSize: 0.02
+                                            value: Number(root.shellTransparency.bg)
+                                            onMoved: root.setShellTrLive(true, Number(value.toFixed(2)), root.shellTransparency.content)
+                                        }
+                                        Text {
+                                            text: Math.round(Number(root.shellTransparency.bg) * 100) + "%"
+                                            font.family: "JetBrains Mono NF"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 38
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        Text {
+                                            text: "Độ trong suốt thẻ bên trong:"
+                                            font.family: "Google Sans Flex"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 210
+                                        }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.00; to: 0.85; stepSize: 0.02
+                                            value: Number(root.shellTransparency.content)
+                                            onMoved: root.setShellTrLive(true, root.shellTransparency.bg, Number(value.toFixed(2)))
+                                        }
+                                        Text {
+                                            text: Math.round(Number(root.shellTransparency.content) * 100) + "%"
+                                            font.family: "JetBrains Mono NF"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 38
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        visible: root.blurPopupsAll
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        Text {
+                                            text: "Ngưỡng trong suốt Layer/Popup:"
+                                            font.family: "Google Sans Flex"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 210
+                                        }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.00; to: 0.85; stepSize: 0.05
+                                            value: root.layerIgnoreAlpha
+                                            onMoved: {
+                                                root.layerIgnoreAlpha = Number(value.toFixed(2));
+                                                root.dirty = true;
+                                                root.statusText = "Đã chỉnh ngưỡng Blur Popup • Bấm \"Lưu & Áp dụng\" để cập nhật";
+                                            }
+                                        }
+                                        Text {
+                                            text: root.layerIgnoreAlpha.toFixed(2)
+                                            font.family: "JetBrains Mono NF"
+                                            font.pixelSize: 12
+                                            color: root.colorOf("on_secondary_container", "#dde3ea")
+                                            Layout.preferredWidth: 36
                                         }
                                     }
                                 }
@@ -1687,6 +1872,161 @@ ShellRoot {
                                                     anchors.fill: parent
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: root.removeKeybind(kbIdx)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ===== TAB 6 (middle): ANIMATION SPEEDS =====
+                            Text {
+                                visible: root.currentTab === 6
+                                Layout.topMargin: 6
+                                text: "Tốc độ & Kiểu Animation (Số càng nhỏ = Càng nhanh)"
+                                font.family: "Google Sans Flex"
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                color: root.colorOf("primary", "#bdc8d3")
+                            }
+
+                            Repeater {
+                                model: root.currentTab === 6 ? root.animControls : []
+                                Rectangle {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: animCol.implicitHeight + 22
+                                    radius: 16
+                                    color: root.colorOf("surface_container", "#1f2021")
+                                    border.width: 1
+                                    border.color: Qt.alpha(root.colorOf("outline_variant", "#464748"), 0.38)
+
+                                    ColumnLayout {
+                                        id: animCol
+                                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                        spacing: 8
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 12
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    text: modelData.label
+                                                    font.family: "Google Sans Flex"
+                                                    font.pixelSize: 14
+                                                    font.weight: Font.Medium
+                                                    color: root.colorOf("on_surface", "#e4e2e3")
+                                                }
+                                                Text {
+                                                    text: modelData.desc
+                                                    font.family: "Google Sans Flex"
+                                                    font.pixelSize: 12
+                                                    color: root.colorOf("on_surface_variant", "#c7c6c7")
+                                                }
+                                            }
+                                            Rectangle {
+                                                implicitWidth: animValTxt.implicitWidth + 16
+                                                implicitHeight: 26
+                                                radius: 10
+                                                color: root.colorOf("secondary_container", "#41474d")
+                                                Text {
+                                                    id: animValTxt
+                                                    anchors.centerIn: parent
+                                                    text: Number(root.anim[modelData.field] !== undefined ? root.anim[modelData.field] : modelData.min).toFixed(1)
+                                                    font.family: "JetBrains Mono NF"
+                                                    font.pixelSize: 12
+                                                    color: root.colorOf("on_secondary_container", "#dde3ea")
+                                                }
+                                            }
+                                        }
+
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: modelData.min; to: modelData.max; stepSize: modelData.step
+                                            value: Number(root.anim[modelData.field] !== undefined ? root.anim[modelData.field] : modelData.min)
+                                            onMoved: root.setAnimLive(modelData.field, Number(value.toFixed(1)))
+
+                                            background: Rectangle {
+                                                x: parent.leftPadding
+                                                y: parent.topPadding + parent.availableHeight / 2 - height / 2
+                                                width: parent.availableWidth
+                                                height: 6
+                                                radius: 3
+                                                color: root.colorOf("surface_container_highest", "#343536")
+                                                Rectangle {
+                                                    width: parent.parent.visualPosition * parent.width
+                                                    height: parent.height
+                                                    radius: 3
+                                                    color: root.colorOf("primary", "#bdc8d3")
+                                                }
+                                            }
+                                            handle: Rectangle {
+                                                x: parent.leftPadding + parent.visualPosition * (parent.availableWidth - width)
+                                                y: parent.topPadding + parent.availableHeight / 2 - height / 2
+                                                implicitWidth: 18
+                                                implicitHeight: 18
+                                                radius: 9
+                                                color: root.colorOf("primary", "#bdc8d3")
+                                                border.width: 2
+                                                border.color: root.colorOf("on_primary", "#27323b")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Workspace transition style selector
+                            Rectangle {
+                                visible: root.currentTab === 6
+                                Layout.fillWidth: true
+                                implicitHeight: wsStyleCol.implicitHeight + 24
+                                radius: 16
+                                color: root.colorOf("surface_container", "#1f2021")
+                                border.width: 1
+                                border.color: Qt.alpha(root.colorOf("outline_variant", "#464748"), 0.38)
+
+                                ColumnLayout {
+                                    id: wsStyleCol
+                                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                    spacing: 8
+                                    Text {
+                                        text: "Kiểu hiệu ứng chuyển Workspace"
+                                        font.family: "Google Sans Flex"
+                                        font.pixelSize: 14
+                                        font.weight: Font.Medium
+                                        color: root.colorOf("on_surface", "#e4e2e3")
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Repeater {
+                                            model: root.workspaceStyles
+                                            Rectangle {
+                                                required property var modelData
+                                                property bool sel: root.anim.workspaceStyle === modelData.id
+                                                Layout.fillWidth: true
+                                                height: 32
+                                                radius: 10
+                                                color: sel
+                                                    ? root.colorOf("primary_container", "#3d4852")
+                                                    : root.colorOf("surface_container_high", "#292a2b")
+                                                border.width: sel ? 1 : 0
+                                                border.color: root.colorOf("primary", "#bdc8d3")
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: modelData.label
+                                                    font.family: "Google Sans Flex"
+                                                    font.pixelSize: 11
+                                                    color: sel
+                                                        ? root.colorOf("on_primary_container", "#d9e4f0")
+                                                        : root.colorOf("on_surface_variant", "#c7c6c7")
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.setAnimLive("workspaceStyle", modelData.id)
                                                 }
                                             }
                                         }

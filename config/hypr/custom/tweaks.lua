@@ -13,7 +13,9 @@ hl.config({
             brightness = 1,
             vibrancy = 0.5,
             xray = true,
-            popups = false,
+            popups = true,
+            popups_ignorealpha = 0.6,
+            input_methods = true,
             ignore_opacity = true
         },
         rounding = 22,
@@ -55,6 +57,27 @@ hl.config({
     }
 })
 
+-- === Blur Menus, Sub-Popups & Quickshell Layers ===
+hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:popup" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:overlay" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:dock" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:hypr-tweaks" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "gtk-layer-shell" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "launcher" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "notifications" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "logout_dialog" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
+
 -- === Per-App Blur & Opacity Rules ===
 hl.window_rule({ match = { class = "^(kitty)$" }, no_blur = false, opacity = "0.78 override 0.82 override 1.00 override" })
 hl.window_rule({ match = { class = "^(firefox)$" }, no_blur = true, opacity = "1.00 override 1.00 override 1.00 override" })
@@ -65,3 +88,13 @@ hl.gesture({ fingers = 3, direction = "pinch", action = "fullscreen" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "move" })
 hl.gesture({ fingers = 3, direction = "up", action = function() hl.exec_cmd("qs -c $qsConfig ipc call search workspacesToggle") end })
 hl.gesture({ fingers = 4, direction = "down", action = function() hl.exec_cmd("qs -c $qsConfig ipc call search workspacesToggle") end })
+
+-- === Animation Speeds ===
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.50, bezier = "emphasizedDecel", style = "popin 80%" })
+hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.50, bezier = "emphasizedDecel" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.05, bezier = "emphasizedDecel", style = "popin 90%" })
+hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.05, bezier = "emphasizedDecel" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 1.50, bezier = "emphasizedDecel", style = "slide" })
+hl.animation({ leaf = "layersIn", enabled = true, speed = 1.70, bezier = "emphasizedDecel", style = "popin 93%" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 1.53, bezier = "menu_accel", style = "popin 94%" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3.50, bezier = "menu_decel", style = "slide" })
