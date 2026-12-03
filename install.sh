@@ -202,8 +202,12 @@ deploy_dotfiles() {
         name="$(basename "$item")"
         if [[ "$name" == "quickshell" ]]; then
             mkdir -p "$HOME/.config/quickshell"
-            backup_if_exists "$HOME/.config/quickshell/ii"
-            rsync -a "$item/ii" "$HOME/.config/quickshell/"
+            for qsub in ii cheatsheet; do
+                if [[ -d "$item/$qsub" ]]; then
+                    backup_if_exists "$HOME/.config/quickshell/$qsub"
+                    rsync -a "$item/$qsub" "$HOME/.config/quickshell/"
+                fi
+            done
         else
             backup_if_exists "$HOME/.config/$name"
             rsync -a "$item" "$HOME/.config/"

@@ -15,10 +15,12 @@ done
 mkdir -p "$REPO_DIR/config/illogical-impulse"
 rsync -a --delete --exclude='installed_listfile' --exclude='installed_true' "$HOME/.config/illogical-impulse/" "$REPO_DIR/config/illogical-impulse/"
 
-if [[ -d "$HOME/.config/quickshell/ii" ]]; then
-    mkdir -p "$REPO_DIR/config/quickshell"
-    rsync -a --delete --exclude='.git' --exclude='__pycache__' "$HOME/.config/quickshell/ii" "$REPO_DIR/config/quickshell/"
-fi
+for qsub in ii cheatsheet; do
+    if [[ -d "$HOME/.config/quickshell/$qsub" ]]; then
+        mkdir -p "$REPO_DIR/config/quickshell"
+        rsync -a --delete --exclude='.git' --exclude='__pycache__' "$HOME/.config/quickshell/$qsub" "$REPO_DIR/config/quickshell/"
+    fi
+done
 
 for f in starship.toml kdeglobals dolphinrc konsolerc darklyrc; do
     [[ -f "$HOME/.config/$f" ]] && cp -a "$HOME/.config/$f" "$REPO_DIR/config/"
