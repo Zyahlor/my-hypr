@@ -15,7 +15,7 @@ done
 mkdir -p "$REPO_DIR/config/illogical-impulse"
 rsync -a --delete --exclude='installed_listfile' --exclude='installed_true' "$HOME/.config/illogical-impulse/" "$REPO_DIR/config/illogical-impulse/"
 
-for qsub in ii cheatsheet; do
+for qsub in ii cheatsheet hypr-tweaks; do
     if [[ -d "$HOME/.config/quickshell/$qsub" ]]; then
         mkdir -p "$REPO_DIR/config/quickshell"
         rsync -a --delete --exclude='.git' --exclude='__pycache__' "$HOME/.config/quickshell/$qsub" "$REPO_DIR/config/quickshell/"
@@ -33,6 +33,10 @@ ln -sfn gtk-Dark.css "$REPO_DIR/config/gtk-4.0/gtk-dark.css"
 [[ -f "$HOME/.p10k.zsh" ]] && cp -a "$HOME/.p10k.zsh" "$REPO_DIR/home/.p10k.zsh"
 mkdir -p "$REPO_DIR/home/.icons/default"
 [[ -f "$HOME/.icons/default/index.theme" ]] && cp -a "$HOME/.icons/default/index.theme" "$REPO_DIR/home/.icons/default/index.theme"
+if [[ -f "$HOME/.local/share/applications/hypr-tweaks.desktop" ]]; then
+    mkdir -p "$REPO_DIR/home/.local/share/applications"
+    cp -a "$HOME/.local/share/applications/hypr-tweaks.desktop" "$REPO_DIR/home/.local/share/applications/"
+fi
 
 if [[ -d "$HOME/scripts" ]]; then
     rsync -a --delete --exclude='__pycache__' "$HOME/scripts/" "$REPO_DIR/scripts/"

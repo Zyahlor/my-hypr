@@ -202,7 +202,7 @@ deploy_dotfiles() {
         name="$(basename "$item")"
         if [[ "$name" == "quickshell" ]]; then
             mkdir -p "$HOME/.config/quickshell"
-            for qsub in ii cheatsheet; do
+            for qsub in ii cheatsheet hypr-tweaks; do
                 if [[ -d "$item/$qsub" ]]; then
                     backup_if_exists "$HOME/.config/quickshell/$qsub"
                     rsync -a "$item/$qsub" "$HOME/.config/quickshell/"
@@ -224,6 +224,11 @@ deploy_dotfiles() {
     if [[ -f "$REPO_DIR/home/.icons/default/index.theme" ]]; then
         backup_if_exists "$HOME/.icons/default/index.theme"
         cp -a "$REPO_DIR/home/.icons/default/index.theme" "$HOME/.icons/default/index.theme"
+    fi
+    if [[ -d "$REPO_DIR/home/.local/share/applications" ]]; then
+        mkdir -p "$HOME/.local/share/applications"
+        rsync -a "$REPO_DIR/home/.local/share/applications/" "$HOME/.local/share/applications/"
+        sed -i "s|/home/bao|$HOME|g" "$HOME/.local/share/applications/hypr-tweaks.desktop" 2>/dev/null || true
     fi
 
     # ~/scripts

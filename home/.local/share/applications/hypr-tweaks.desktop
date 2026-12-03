@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Hyprland Tweaks
+Comment=Chỉnh sửa trực tiếp Blur, Bo góc, Viền, Bóng, Hiệu ứng & Chuột cho Hyprland
+Exec=python3 /home/bao/scripts/hypr_tweaks.py
+Icon=preferences-desktop-effects
+Terminal=false
+Type=Application
+Categories=Settings;DesktopSettings;
+Keywords=hyprland;blur;tweaks;appearance;rounding;gaps;opacity;
