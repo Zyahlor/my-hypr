@@ -128,3 +128,8 @@ songrec
 tesseract
 tesseract-data-eng
 translate-shell
+
+nautilus
+gvfs
+gvfs-mtp
+gvfs-smb

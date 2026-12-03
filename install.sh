@@ -268,6 +268,7 @@ enable_services() {
 
     systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
     xdg-user-dirs-update || true
+    xdg-mime default org.gnome.Nautilus.desktop inode/directory || true
 
     # Nhóm quyền cho brightness/ddcutil/ydotool
     sudo usermod -aG video,input "$USER" || true
