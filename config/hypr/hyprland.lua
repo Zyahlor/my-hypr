@@ -43,6 +43,11 @@ end
 -- Shell overrides --
 require("hyprland.shellOverrides.main")
 
+-- Hyprland Tweaks overrides (takes priority over defaults & shellOverrides) --
+if is_file_exists(HOME .. "/.config/hypr/custom/tweaks.lua") then
+    require("custom.tweaks")
+end
+
 -- >>> hyprland-infinite-desktop-v2 (auto-installed) START
 -- mainMod detected/used: "SUPER"
     hl.on("hyprland.start", function()
