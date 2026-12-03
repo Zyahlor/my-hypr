@@ -1,0 +1,86 @@
+{
+  "options": {
+    "decoration:blur:enabled": true,
+    "decoration:blur:size": 1,
+    "decoration:blur:passes": 3,
+    "decoration:blur:noise": 0.05,
+    "decoration:blur:contrast": 0.89,
+    "decoration:blur:brightness": 1,
+    "decoration:blur:vibrancy": 0.5,
+    "decoration:blur:xray": true,
+    "decoration:blur:popups": false,
+    "decoration:blur:ignore_opacity": true,
+    "decoration:rounding": 22,
+    "decoration:rounding_power": 2.5,
+    "general:gaps_in": 2,
+    "general:gaps_out": 5,
+    "general:border_size": 1,
+    "decoration:active_opacity": 1,
+    "decoration:inactive_opacity": 0.9,
+    "input:follow_mouse": 1,
+    "decoration:shadow:enabled": false,
+    "decoration:shadow:range": 20,
+    "decoration:shadow:render_power": 4,
+    "decoration:dim_inactive": true,
+    "decoration:dim_strength": 0.05,
+    "decoration:dim_special": 0.2,
+    "input:sensitivity": 0.35,
+    "input:touchpad:scroll_factor": 0.7,
+    "input:touchpad:natural_scroll": true,
+    "input:touchpad:tap-to-click": true,
+    "input:touchpad:disable_while_typing": true,
+    "gestures:workspace_swipe_distance": 700,
+    "gestures:workspace_swipe_invert": true,
+    "gestures:workspace_swipe_forever": false,
+    "animations:enabled": true,
+    "cursor:zoom_factor": 1,
+    "general:allow_tearing": true
+  },
+  "blurAllApps": false,
+  "appRules": [
+    {
+      "class": "kitty",
+      "blurMode": "both",
+      "activeOpacity": 0.78,
+      "inactiveOpacity": 0.82,
+      "float": false,
+      "noDim": false
+    },
+    {
+      "class": "firefox",
+      "blurMode": "off",
+      "activeOpacity": 0.9,
+      "inactiveOpacity": 0.82,
+      "float": false,
+      "noDim": false
+    }
+  ],
+  "gestures": [
+    {
+      "fingers": 3,
+      "direction": "horizontal",
+      "action": "workspace"
+    },
+    {
+      "fingers": 3,
+      "direction": "pinch",
+      "action": "fullscreen"
+    },
+    {
+      "fingers": 4,
+      "direction": "horizontal",
+      "action": "move"
+    },
+    {
+      "fingers": 3,
+      "direction": "up",
+      "action": "overview"
+    },
+    {
+      "fingers": 4,
+      "direction": "down",
+      "action": "overview"
+    }
+  ],
+  "keybinds": []
+}

@@ -56,6 +56,7 @@ brightnessctl
 ddcutil
 geoclue
 upower
+power-profiles-daemon
 
 # Lightweight KDE/Qt utilities required by illogical-impulse (NO full Plasma DE)
 bluedevil

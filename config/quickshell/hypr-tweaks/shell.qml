@@ -584,6 +584,9 @@ ShellRoot {
                     // Left Navigation Rail
                     ColumnLayout {
                         Layout.preferredWidth: 215
+                        Layout.minimumWidth: 215
+                        Layout.maximumWidth: 215
+                        Layout.fillWidth: false
                         Layout.fillHeight: true
                         spacing: 5
 

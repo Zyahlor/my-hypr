@@ -216,13 +216,13 @@ def generate_lua(state: dict) -> str:
             props = [f'match = {{ class = "^({cls_esc})$" }}']
             if mode == "both":
                 props.append("no_blur = false")
-                props.append(f'opacity = "{act:.2f} {inact:.2f}"')
+                props.append(f'opacity = "{act:.2f} override {inact:.2f} override 1.00 override"')
             elif mode == "inactive":
                 props.append("no_blur = false")
-                props.append(f'opacity = "1.00 {inact:.2f}"')
+                props.append(f'opacity = "1.00 override {inact:.2f} override 1.00 override"')
             elif mode == "off":
                 props.append("no_blur = true")
-                props.append('opacity = "1.00 1.00"')
+                props.append('opacity = "1.00 override 1.00 override 1.00 override"')
 
             if r.get("float", False):
                 props.append("float = true")

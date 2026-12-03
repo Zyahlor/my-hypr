@@ -259,6 +259,7 @@ enable_services() {
     info "Bật các dịch vụ cần thiết & cấu hình quyền user..."
     sudo systemctl enable --now NetworkManager.service || true
     sudo systemctl enable --now bluetooth.service || true
+    sudo systemctl enable --now power-profiles-daemon.service || true
 
     systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
     xdg-user-dirs-update || true
