@@ -889,6 +889,10 @@
           {
             "size": 2,
             "type": "powerProfile"
+          },
+          {
+            "size": 1,
+            "type": "audio"
           }
         ]
       },

@@ -61,6 +61,7 @@ hl.config({
 hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
 hl.layer_rule({ match = { namespace = "quickshell:popup" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
+hl.layer_rule({ match = { namespace = "quickshell:popupMorph" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
 hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
 hl.layer_rule({ match = { namespace = "quickshell:overlay" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
 hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, blur = true, blur_popups = true, ignore_alpha = 0.55 })
@@ -79,6 +80,7 @@ hl.layer_rule({ match = { namespace = "logout_dialog" }, blur = true, blur_popup
 hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
 
 -- === Per-App Blur & Opacity Rules ===
+hl.window_rule({ match = { class = "^(md.obsidian.Obsidian)$" }, no_blur = true, opacity = "1.00 override 1.00 override 1.00 override" })
 hl.window_rule({ match = { class = "^(kitty)$" }, no_blur = false, opacity = "0.78 override 0.82 override 1.00 override" })
 hl.window_rule({ match = { class = "^(firefox)$" }, no_blur = true, opacity = "1.00 override 1.00 override 1.00 override" })
 
@@ -88,6 +90,9 @@ hl.gesture({ fingers = 3, direction = "pinch", action = "fullscreen" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "move" })
 hl.gesture({ fingers = 3, direction = "up", action = function() hl.exec_cmd("qs -c $qsConfig ipc call search workspacesToggle") end })
 hl.gesture({ fingers = 4, direction = "down", action = function() hl.exec_cmd("qs -c $qsConfig ipc call search workspacesToggle") end })
+
+-- === Custom Keybinds ===
+hl.bind("SUPER + w", hl.dsp.exec_cmd("firefox"), { description = "Custom: firefox" })
 
 -- === Animation Speeds ===
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.50, bezier = "emphasizedDecel", style = "popin 80%" })

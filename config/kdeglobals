@@ -168,7 +168,7 @@ Sort directories first=true
 Sort hidden files last=false
 Sort reversed=false
 Speedbar Width=168
-View Style=Simple
+View Style=DetailTree
 
 [Sounds]
 Theme=freedesktop
@@ -181,4 +181,3 @@ activeForeground=229,226,227
 inactiveBackground=67,68,77
 inactiveBlend=161,169,177
 inactiveForeground=226,226,236
-

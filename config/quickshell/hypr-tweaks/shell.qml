@@ -38,6 +38,7 @@ ShellRoot {
     property var appRules: []
     property var gestures: []
     property var keybinds: []
+    property var defaultApps: []
     property var anim: ({
         windowsSpeed: 3.0,
         moveSpeed: 3.0,
@@ -64,8 +65,9 @@ ShellRoot {
         { id: "window",   name: "Cửa sổ & Viền",      icon: "rounded_corner" },
         { id: "shadow",   name: "Bóng & Làm tối",     icon: "contrast" },
         { id: "gestures", name: "Cử chỉ & Touchpad",  icon: "touch_app" },
-        { id: "keybinds", name: "Phím tắt",           icon: "keyboard" },
-        { id: "presets",  name: "Hiệu ứng & Presets", icon: "auto_awesome" }
+        { id: "keybinds",    name: "Phím tắt",           icon: "keyboard" },
+        { id: "presets",     name: "Hiệu ứng & Presets", icon: "auto_awesome" },
+        { id: "defaultApps", name: "App mặc định",       icon: "star" }
     ]
 
     readonly property var tabControls: ({
@@ -370,6 +372,15 @@ ShellRoot {
         ]);
     }
 
+    function setDefaultApp(catId, desktopId) {
+        statusText = "Đang đặt ứng dụng mặc định...";
+        setDefaultAppProc.command = [
+            "python3", Quickshell.env("HOME") + "/scripts/hypr_tweaks.py",
+            "--set-default-app", catId, desktopId
+        ];
+        setDefaultAppProc.running = true;
+    }
+
     function saveAll() {
         const payload = {
             options: options,
@@ -403,6 +414,7 @@ ShellRoot {
             root.appRules = data.appRules || [];
             root.gestures = data.gestures || [];
             root.keybinds = data.keybinds || [];
+            if (data.defaultApps) root.defaultApps = data.defaultApps;
             if (data.anim) root.anim = data.anim;
             root.runningApps = data.runningApps || [];
         } catch (e) {
@@ -472,6 +484,24 @@ ShellRoot {
                 root.loadFromJson(this.text);
                 root.dirty = false;
                 root.statusText = "Đã khôi phục mặc định hoàn toàn ✓";
+            }
+        }
+    }
+
+    Process {
+        id: setDefaultAppProc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const res = JSON.parse(this.text);
+                    if (res.ok) {
+                        if (res.defaultApps) root.defaultApps = res.defaultApps;
+                        root.statusText = "Đã đặt \"" + (res.selectedName || "") + "\" làm mặc định ✓";
+                    } else {
+                        root.statusText = "Lỗi: " + (res.error || "Không đặt được mặc định");
+                    }
+                } catch (e) {}
             }
         }
     }
@@ -2119,6 +2149,116 @@ ShellRoot {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.applyPreset(modelData)
+                                    }
+                                }
+                            }
+
+                            // ===== TAB 7: DEFAULT APPS =====
+                            ColumnLayout {
+                                visible: root.currentTab === 7
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                Text {
+                                    text: "Chọn ứng dụng mặc định (tự đồng bộ cả hệ thống xdg-mime lẫn phím tắt Hyprland)"
+                                    font.family: "Google Sans Flex"
+                                    font.pixelSize: 13
+                                    color: root.colorOf("on_surface_variant", "#c7c6c7")
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+
+                                Repeater {
+                                    model: root.currentTab === 7 ? root.defaultApps : []
+
+                                    Rectangle {
+                                        required property var modelData
+                                        property string catId: modelData.id
+                                        property string currentDesktop: modelData.current || ""
+                                        Layout.fillWidth: true
+                                        implicitHeight: defCatCol.implicitHeight + 26
+                                        radius: 16
+                                        color: root.colorOf("surface_container", "#1f2021")
+                                        border.width: 1
+                                        border.color: Qt.alpha(root.colorOf("outline_variant", "#464748"), 0.42)
+
+                                        ColumnLayout {
+                                            id: defCatCol
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                                            spacing: 10
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 10
+                                                Text {
+                                                    text: modelData.icon
+                                                    font.family: "Material Symbols Rounded"
+                                                    font.pixelSize: 20
+                                                    color: root.colorOf("primary", "#bdc8d3")
+                                                }
+                                                Text {
+                                                    text: modelData.label
+                                                    font.family: "Google Sans Flex"
+                                                    font.pixelSize: 14
+                                                    font.weight: Font.DemiBold
+                                                    color: root.colorOf("on_surface", "#e4e2e3")
+                                                    Layout.fillWidth: true
+                                                }
+                                            }
+
+                                            Flow {
+                                                Layout.fillWidth: true
+                                                spacing: 8
+                                                Repeater {
+                                                    model: modelData.options || []
+                                                    Rectangle {
+                                                        required property var modelData
+                                                        property bool selected: currentDesktop === modelData.desktop
+                                                        height: 36
+                                                        width: optInnerRow.implicitWidth + 24
+                                                        radius: 12
+                                                        color: selected
+                                                            ? root.colorOf("primary_container", "#3d4852")
+                                                            : (optMouse.containsMouse
+                                                                ? root.colorOf("surface_container_highest", "#343536")
+                                                                : root.colorOf("surface_container_high", "#292a2b"))
+                                                        border.width: selected ? 2 : 1
+                                                        border.color: selected
+                                                            ? root.colorOf("primary", "#bdc8d3")
+                                                            : Qt.alpha(root.colorOf("outline_variant", "#464748"), 0.45)
+
+                                                        RowLayout {
+                                                            id: optInnerRow
+                                                            anchors.centerIn: parent
+                                                            spacing: 6
+                                                            Text {
+                                                                visible: selected
+                                                                text: "check_circle"
+                                                                font.family: "Material Symbols Rounded"
+                                                                font.pixelSize: 16
+                                                                color: root.colorOf("on_primary_container", "#d9e4f0")
+                                                            }
+                                                            Text {
+                                                                text: modelData.name
+                                                                font.family: "Google Sans Flex"
+                                                                font.pixelSize: 13
+                                                                font.weight: selected ? Font.DemiBold : Font.Normal
+                                                                color: selected
+                                                                    ? root.colorOf("on_primary_container", "#d9e4f0")
+                                                                    : root.colorOf("on_surface", "#e4e2e3")
+                                                            }
+                                                        }
+                                                        MouseArea {
+                                                            id: optMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: root.setDefaultApp(catId, modelData.desktop)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

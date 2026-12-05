@@ -1,13 +1,69 @@
 #!/usr/bin/env python3
 """Hyprland Control Center backend: live tweaks, per-app blur/opacity rules, gestures, and keybinds."""
+import configparser
+import glob
 import json
 import os
+import re
 import subprocess
 import sys
 
 STATE_PATH = os.path.expanduser("~/.config/hypr/custom/tweaks_state.json")
 LUA_PATH = os.path.expanduser("~/.config/hypr/custom/tweaks.lua")
+VARIABLES_PATH = os.path.expanduser("~/.config/hypr/custom/variables.lua")
 II_CONFIG_PATH = os.path.expanduser("~/.config/illogical-impulse/config.json")
+
+DEFAULT_APP_CATEGORIES = [
+    {
+        "id": "browser",
+        "label": "Trình duyệt Web (SUPER + W & Link)",
+        "icon": "public",
+        "mimes": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
+        "hyprVar": "browser",
+    },
+    {
+        "id": "fileManager",
+        "label": "Quản lý Tệp (SUPER + E & Thư mục)",
+        "icon": "folder",
+        "mimes": ["inode/directory"],
+        "hyprVar": "fileManager",
+    },
+    {
+        "id": "terminal",
+        "label": "Terminal (SUPER + Enter / T)",
+        "icon": "terminal",
+        "mimes": [],
+        "hyprVar": "terminal",
+    },
+    {
+        "id": "image",
+        "label": "Xem ảnh (PNG, JPG, WebP...)",
+        "icon": "image",
+        "mimes": ["image/png", "image/jpeg", "image/webp", "image/gif"],
+        "hyprVar": "",
+    },
+    {
+        "id": "video",
+        "label": "Phát Video (MP4, MKV, WebM...)",
+        "icon": "movie",
+        "mimes": ["video/mp4", "video/x-matroska", "video/webm"],
+        "hyprVar": "",
+    },
+    {
+        "id": "pdf",
+        "label": "Đọc tài liệu PDF",
+        "icon": "picture_as_pdf",
+        "mimes": ["application/pdf"],
+        "hyprVar": "",
+    },
+    {
+        "id": "text",
+        "label": "Trình soạn văn bản (TXT, Log...)",
+        "icon": "description",
+        "mimes": ["text/plain"],
+        "hyprVar": "",
+    },
+]
 
 OPTIONS = [
     # Blur
@@ -120,6 +176,130 @@ def get_running_apps() -> list[str]:
         return []
 
 
+def _scan_desktop_entries() -> list[dict]:
+    app_dirs = [
+        os.path.expanduser("~/.local/share/applications"),
+        "/usr/share/applications",
+    ]
+    entries = []
+    seen = set()
+    for d in app_dirs:
+        if not os.path.isdir(d):
+            continue
+        for p in sorted(glob.glob(os.path.join(d, "*.desktop"))):
+            bn = os.path.basename(p)
+            if bn in seen:
+                continue
+            seen.add(bn)
+            cp = configparser.ConfigParser(interpolation=None)
+            try:
+                cp.read(p, encoding="utf-8")
+                sec = cp["Desktop Entry"]
+            except Exception:
+                continue
+            if sec.get("NoDisplay", "").lower() == "true" or sec.get("Hidden", "").lower() == "true":
+                continue
+            raw_exec = sec.get("Exec", "").strip()
+            cmd_bin = os.path.basename(raw_exec.split()[0]) if raw_exec else ""
+            entries.append({
+                "desktop": bn,
+                "name": sec.get("Name", bn),
+                "exec": cmd_bin,
+                "mimes": set(x.strip() for x in sec.get("MimeType", "").split(";") if x.strip()),
+                "cats": set(x.strip() for x in sec.get("Categories", "").split(";") if x.strip()),
+            })
+    return entries
+
+
+def _read_hypr_var(var_name: str) -> str:
+    if not var_name or not os.path.exists(VARIABLES_PATH):
+        return ""
+    try:
+        txt = open(VARIABLES_PATH, "r", encoding="utf-8").read()
+        m = re.search(rf'^\s*{re.escape(var_name)}\s*=\s*"([^"]*)"', txt, re.M)
+        return m.group(1).strip() if m else ""
+    except Exception:
+        return ""
+
+
+def _write_hypr_var(var_name: str, cmd_value: str) -> None:
+    if not var_name or not cmd_value:
+        return
+    os.makedirs(os.path.dirname(VARIABLES_PATH), exist_ok=True)
+    txt = ""
+    if os.path.exists(VARIABLES_PATH):
+        txt = open(VARIABLES_PATH, "r", encoding="utf-8").read()
+    line = f'{var_name} = "{lua_escape(cmd_value)}"'
+    pattern = re.compile(rf'^\s*{re.escape(var_name)}\s*=\s*"[^"]*"', re.M)
+    if pattern.search(txt):
+        txt = pattern.sub(line, txt)
+    else:
+        sep = "\n" if txt and not txt.endswith("\n") else ""
+        txt = txt + sep + line + "\n"
+    with open(VARIABLES_PATH, "w", encoding="utf-8") as f:
+        f.write(txt)
+
+
+def get_default_apps() -> list[dict]:
+    entries = _scan_desktop_entries()
+    result = []
+    for cat in DEFAULT_APP_CATEGORIES:
+        cid = cat["id"]
+        mimes = cat["mimes"]
+        hvar = cat["hyprVar"]
+
+        if cid == "terminal":
+            candidates = [e for e in entries if "TerminalEmulator" in e["cats"]]
+            cur_cmd = _read_hypr_var("terminal") or "kitty"
+            current = ""
+            for e in candidates:
+                if e["exec"] and e["exec"] == cur_cmd.split()[0]:
+                    current = e["desktop"]
+                    break
+        else:
+            primary_mime = mimes[0]
+            candidates = [e for e in entries if primary_mime in e["mimes"]]
+            try:
+                current = subprocess.check_output(["xdg-mime", "query", "default", primary_mime], text=True).strip()
+            except Exception:
+                current = ""
+
+        result.append({
+            "id": cid,
+            "label": cat["label"],
+            "icon": cat["icon"],
+            "current": current,
+            "options": [
+                {"name": e["name"], "desktop": e["desktop"], "exec": e["exec"]}
+                for e in candidates
+            ],
+        })
+    return result
+
+
+def set_default_app(cat_id: str, desktop_id: str) -> dict:
+    cat = next((c for c in DEFAULT_APP_CATEGORIES if c["id"] == cat_id), None)
+    if not cat:
+        return {"ok": False, "error": f"Unknown category: {cat_id}"}
+
+    entries = _scan_desktop_entries()
+    entry = next((e for e in entries if e["desktop"] == desktop_id), None)
+    if not entry:
+        return {"ok": False, "error": f"Desktop entry not found: {desktop_id}"}
+
+    for m in cat["mimes"]:
+        subprocess.run(["xdg-mime", "default", desktop_id, m], check=False)
+
+    if cat_id == "browser":
+        subprocess.run(["xdg-settings", "set", "default-web-browser", desktop_id], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    if cat["hyprVar"] and entry["exec"]:
+        _write_hypr_var(cat["hyprVar"], entry["exec"])
+        subprocess.run(["hyprctl", "reload"], check=False, stdout=subprocess.DEVNULL)
+
+    return {"ok": True, "defaultApps": get_default_apps(), "selectedName": entry["name"]}
+
+
 def read_shell_transparency() -> dict:
     default = {"enable": True, "bg": 0.11, "content": 0.57}
     if not os.path.exists(II_CONFIG_PATH):
@@ -173,6 +353,7 @@ def read_state() -> dict:
         "gestures": saved.get("gestures", DEFAULT_GESTURES),
         "keybinds": saved.get("keybinds", []),
         "anim": saved.get("anim", DEFAULT_ANIM),
+        "defaultApps": get_default_apps(),
         "runningApps": get_running_apps(),
     }
 
@@ -493,6 +674,10 @@ def main() -> None:
         set_anim_live(args[1], args[2])
     elif args[0] == "--set-shell-tr" and len(args) >= 4:
         set_shell_transparency(args[1].lower() == "true", float(args[2]), float(args[3]))
+    elif args[0] == "--default-apps":
+        print(json.dumps(get_default_apps(), ensure_ascii=False))
+    elif args[0] == "--set-default-app" and len(args) >= 3:
+        print(json.dumps(set_default_app(args[1], args[2]), ensure_ascii=False))
     elif args[0] == "--save" and len(args) >= 2:
         save_state(args[1])
     elif args[0] == "--reset":

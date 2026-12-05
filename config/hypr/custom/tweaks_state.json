@@ -43,10 +43,18 @@
   "layerIgnoreAlpha": 0.55,
   "shellTransparency": {
     "enable": true,
-    "bg": 0.75,
+    "bg": 0.6,
     "content": 0.85
   },
   "appRules": [
+    {
+      "class": "md.obsidian.Obsidian",
+      "blurMode": "off",
+      "activeOpacity": 0.9,
+      "inactiveOpacity": 0.82,
+      "float": false,
+      "noDim": false
+    },
     {
       "class": "kitty",
       "blurMode": "both",
@@ -91,7 +99,15 @@
       "action": "overview"
     }
   ],
-  "keybinds": [],
+  "keybinds": [
+    {
+      "mods": "SUPER",
+      "key": "w",
+      "actionType": "exec",
+      "arg": "firefox",
+      "desc": "Custom: firefox"
+    }
+  ],
   "anim": {
     "windowsSpeed": 1.5,
     "moveSpeed": 1.5,
