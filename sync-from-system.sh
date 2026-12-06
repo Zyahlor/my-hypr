@@ -15,10 +15,10 @@ done
 mkdir -p "$REPO_DIR/config/illogical-impulse"
 rsync -a --delete --exclude='installed_listfile' --exclude='installed_true' "$HOME/.config/illogical-impulse/" "$REPO_DIR/config/illogical-impulse/"
 
-for qsub in ii cheatsheet hypr-tweaks; do
+for qsub in ii end4-pC cheatsheet hypr-tweaks; do
     if [[ -d "$HOME/.config/quickshell/$qsub" ]]; then
         mkdir -p "$REPO_DIR/config/quickshell"
-        rsync -a --delete --exclude='.git' --exclude='__pycache__' "$HOME/.config/quickshell/$qsub" "$REPO_DIR/config/quickshell/"
+        rsync -a --delete --exclude='.git' --exclude='__pycache__' --exclude='*.bak*' "$HOME/.config/quickshell/$qsub" "$REPO_DIR/config/quickshell/"
     fi
 done
 

@@ -48,6 +48,14 @@
   },
   "appRules": [
     {
+      "class": "google-chrome",
+      "blurMode": "off",
+      "activeOpacity": 0.9,
+      "inactiveOpacity": 0.82,
+      "float": false,
+      "noDim": false
+    },
+    {
       "class": "md.obsidian.Obsidian",
       "blurMode": "off",
       "activeOpacity": 0.9,
@@ -99,15 +107,7 @@
       "action": "overview"
     }
   ],
-  "keybinds": [
-    {
-      "mods": "SUPER",
-      "key": "w",
-      "actionType": "exec",
-      "arg": "firefox",
-      "desc": "Custom: firefox"
-    }
-  ],
+  "keybinds": [],
   "anim": {
     "windowsSpeed": 1.5,
     "moveSpeed": 1.5,
