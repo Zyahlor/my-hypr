@@ -28,6 +28,8 @@ Item {
     function styleFor(key) {
         switch (key) {
         case "ai": return { shape: MaterialShape.Shape.Cookie9Sided, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
+        case "notes": return { shape: MaterialShape.Shape.Bun, container: Appearance.colors.colPrimaryContainer, onContainer: Appearance.colors.colOnPrimaryContainer, accent: Appearance.colors.colPrimary, onAccent: Appearance.colors.colOnPrimary };
+        case "timer": return { shape: MaterialShape.Shape.Gem, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
         case "translator": return { shape: MaterialShape.Shape.Clover4Leaf, container: Appearance.colors.colSecondaryContainer, onContainer: Appearance.colors.colOnSecondaryContainer, accent: Appearance.colors.colSecondary, onAccent: Appearance.colors.colOnSecondary };
         case "media": return { shape: MaterialShape.Shape.Sunny, container: Appearance.colors.colPrimaryContainer, onContainer: Appearance.colors.colOnPrimaryContainer, accent: Appearance.colors.colPrimary, onAccent: Appearance.colors.colOnPrimary };
         case "sports": return { shape: MaterialShape.Shape.Flower, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
@@ -41,6 +43,20 @@ Item {
             const name = Ai.models[Ai.currentModelId]?.name ?? "";
             const count = Ai.messageIDs.length;
             return count > 0 ? `${name} · ${Translation.tr("%1 messages").arg(count)}` : name;
+        }
+        case "notes": {
+            const nc = (Notes.list ?? []).length;
+            const tc = (Todo.list ?? []).filter(t => !t.done).length;
+            return Translation.tr("%1 notes · %2 tasks").arg(nc).arg(tc);
+        }
+        case "timer": {
+            if (TimerService.pomodoroRunning)
+                return `${TimerService.pomodoroBreak ? Translation.tr("Break") : Translation.tr("Focus")} · ${TimerService.formatSeconds(TimerService.pomodoroSecondsLeft)}`;
+            if (TimerService.countdownRunning)
+                return `${Translation.tr("Countdown")} · ${TimerService.formatSeconds(TimerService.countdownSecondsLeft)}`;
+            if (TimerService.stopwatchRunning)
+                return Translation.tr("Stopwatch running");
+            return Translation.tr("Pomodoro · Countdown");
         }
         case "translator":
             return Translation.tr("Translate text");
@@ -60,6 +76,7 @@ Item {
     function isLive(key) {
         if (key === "media") return root.player?.isPlaying ?? false;
         if (key === "sports") return root.liveMatches.length > 0;
+        if (key === "timer") return TimerService.pomodoroRunning || TimerService.countdownRunning || TimerService.stopwatchRunning;
         return false;
     }
 

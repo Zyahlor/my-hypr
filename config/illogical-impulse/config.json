@@ -849,7 +849,7 @@
             "soundVolume": 100
         },
         "keepRightSidebarLoaded": true,
-        "leftLastPage": "home",
+        "leftLastPage": "notes",
         "leftRememberPage": true,
         "media": {
             "artColors": false,
@@ -859,7 +859,7 @@
             "shapeArt": false,
             "showLyrics": true
         },
-        "mediaPlayer": false,
+        "mediaPlayer": true,
         "quickSliders": {
             "enable": false,
             "showBrightness": true,
@@ -868,18 +868,18 @@
         },
         "quickToggles": {
             "android": {
-                "columns": 6,
+                "columns": 5,
                 "toggles": [
                     {
                         "size": 2,
                         "type": "network"
                     },
                     {
-                        "size": 2,
+                        "size": 1,
                         "type": "bluetooth"
                     },
                     {
-                        "size": 2,
+                        "size": 1,
                         "type": "notifications"
                     },
                     {
@@ -895,7 +895,7 @@
                         "type": "idleInhibitor"
                     },
                     {
-                        "size": 2,
+                        "size": 1,
                         "type": "powerProfile"
                     },
                     {
