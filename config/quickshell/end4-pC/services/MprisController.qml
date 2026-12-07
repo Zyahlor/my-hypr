@@ -32,17 +32,30 @@ Singleton {
 	}
 
 	property MprisPlayer manualPlayer: null;
-	property MprisPlayer activePlayer: manualPlayer ?? preferredPlayer ?? trackedPlayer ?? Mpris.players.values[0] ?? null;
+	property MprisPlayer activePlayer: {
+		if (manualPlayer && isRealPlayer(manualPlayer)) return manualPlayer;
+		if (preferredPlayer) return preferredPlayer;
+		if (trackedPlayer && isRealPlayer(trackedPlayer)) return trackedPlayer;
+		return players.find(p => p.isPlaying) ?? players[0] ?? null;
+	}
 	signal trackChanged(reverse: bool);
 
 	property bool __reverse: false;
 
 	property var activeTrack;
 
+	function hasMedia(player) {
+		if (!player) return false;
+		return Boolean(player.isPlaying || (player.trackTitle ?? "").trim().length > 0);
+	}
+
 	readonly property bool hasActivePlasmaIntegration: Mpris.players.values.some(
 		p => p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')
 	)
 	function isRealPlayer(player) {
+        if (!hasMedia(player)) {
+            return false;
+        }
         if (!Config.options.media.filterDuplicatePlayers) {
             return true;
         }
@@ -70,23 +83,25 @@ Singleton {
 			target: modelData;
 
 			Component.onCompleted: {
-				if (root.trackedPlayer == null || modelData.isPlaying) {
+				if (root.isRealPlayer(modelData) && (!root.isRealPlayer(root.trackedPlayer) || modelData.isPlaying)) {
 					root.trackedPlayer = modelData;
 				}
 			}
 
 			Component.onDestruction: {
-				if (root.trackedPlayer == null || !root.trackedPlayer.isPlaying) {
-					for (const player of Mpris.players.values) {
-						if (player.isPlaying) {
-							root.trackedPlayer = player;
-							break;
-						}
-					}
+				if (root.manualPlayer === modelData) root.manualPlayer = null;
+				if (root.trackedPlayer === modelData || !root.isRealPlayer(root.trackedPlayer) || !root.trackedPlayer.isPlaying) {
+					root.trackedPlayer = root.players.find(p => p !== modelData && p.isPlaying)
+						?? root.players.find(p => p !== modelData)
+						?? null;
+				}
+			}
 
-					if (trackedPlayer == null && Mpris.players.values.length != 0) {
-						trackedPlayer = Mpris.players.values[0];
-					}
+			function onTrackTitleChanged() {
+				if (root.isRealPlayer(modelData) && (!root.isRealPlayer(root.trackedPlayer) || (!root.trackedPlayer.isPlaying && modelData.isPlaying))) {
+					root.trackedPlayer = modelData;
+				} else if (root.trackedPlayer === modelData && !root.isRealPlayer(modelData)) {
+					root.trackedPlayer = root.players.find(p => p.isPlaying) ?? root.players[0] ?? null;
 				}
 			}
 

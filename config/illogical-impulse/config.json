@@ -413,7 +413,7 @@
             "minWidth": 100,
             "onlyTitle": true,
             "preferredPlayer": "",
-            "showLyrics": true
+            "showLyrics": false
         },
         "resources": {
             "alwaysShowCpu": true,

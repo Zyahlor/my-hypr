@@ -284,6 +284,7 @@ Scope {
                     active: playerColumnLayout.selectedPlayer !== null
                     visible: active
                     Layout.alignment: Qt.AlignHCenter
+                    onActiveChanged: if (!active) playerColumnLayout.firstCard = null
                     onLoaded: playerColumnLayout.firstCard = item?.cardItem ?? null
                     sourceComponent: Player {
                         readonly property real targetHeight: showLyrics ? 290 : Appearance.sizes.mediaControlsHeight
@@ -350,17 +351,17 @@ Scope {
         target: "mediaControls"
 
         function toggle(): void {
-            mediaControlsLoader.active = !mediaControlsLoader.active;
-            if (mediaControlsLoader.active)
+            GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen;
+            if (GlobalStates.mediaControlsOpen)
                 Notifications.timeoutAll();
         }
 
         function close(): void {
-            mediaControlsLoader.active = false;
+            GlobalStates.mediaControlsOpen = false;
         }
 
         function open(): void {
-            mediaControlsLoader.active = true;
+            GlobalStates.mediaControlsOpen = true;
             Notifications.timeoutAll();
         }
     }
