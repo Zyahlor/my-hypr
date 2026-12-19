@@ -109,6 +109,18 @@ install_packages() {
     ok "Đã cài xong các gói chính thức."
 
     ensure_aur_helper
+    # Tự động giới hạn số luồng biên dịch nếu RAM thấp (< 10GB) để tránh OOM kill khi build quickshell-git
+    local mem_mb
+    mem_mb="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8192)"
+    if (( mem_mb < 5000 )); then
+        export CMAKE_BUILD_PARALLEL_LEVEL=1
+        export MAKEFLAGS="-j1"
+        warn "Phát hiện RAM thấp (${mem_mb}MB), giới hạn build AUR 1 luồng để tránh tràn RAM."
+    elif (( mem_mb < 10000 )); then
+        export CMAKE_BUILD_PARALLEL_LEVEL=2
+        export MAKEFLAGS="-j2"
+        info "Phát hiện RAM ${mem_mb}MB, giới hạn build AUR 2 luồng cho ổn định."
+    fi
     info "Cài đặt các gói AUR..."
     mapfile -t AUR_PKGS < <(read_pkg_list "$REPO_DIR/packages/aur.txt")
     "$AUR_HELPER" -S --needed --noconfirm --ask 4 "${AUR_PKGS[@]}"
@@ -278,6 +290,17 @@ enable_services() {
     if [[ "$(basename "$SHELL")" != "zsh" ]] && command -v zsh >/dev/null 2>&1; then
         warn "Bạn có thể đổi shell mặc định sang zsh bằng lệnh: chsh -s \$(which zsh)"
     fi
+    # Tự động thêm cấu hình tương thích nếu đang cài trong máy ảo VMware
+    local virt_type
+    virt_type="$(systemd-detect-virt 2>/dev/null || echo none)"
+    if [[ "$virt_type" == "vmware" ]]; then
+        info "Phát hiện môi trường VMware — tự động cấu hình AQ_NO_MODIFIERS=1 & con trỏ phần mềm..."
+        grep -qxF "AQ_NO_MODIFIERS=1" /etc/environment 2>/dev/null || echo "AQ_NO_MODIFIERS=1" | sudo tee -a /etc/environment >/dev/null
+        if ! grep -q "WLR_NO_HARDWARE_CURSORS" "$HOME/.config/hypr/custom/env.lua" 2>/dev/null; then
+            printf '\n-- VMware compatibility\nhl.env("WLR_NO_HARDWARE_CURSORS", "1")\n' >> "$HOME/.config/hypr/custom/env.lua"
+        fi
+    fi
+    mkdir -p "$HOME/.local/state/quickshell/user/generated"
     ok "Hoàn tất cấu hình services."
 }
 
