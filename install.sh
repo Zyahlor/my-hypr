@@ -104,13 +104,14 @@ ensure_aur_helper() {
 install_packages() {
     info "Cập nhật hệ thống và cài đặt gói Arch chính thức..."
     mapfile -t PACMAN_PKGS < <(read_pkg_list "$REPO_DIR/packages/pacman.txt")
-    sudo pacman -Syu --needed --noconfirm "${PACMAN_PKGS[@]}"
+    # Tự động xử lý xung đột gói (vd: jack2 -> pipewire-jack, pulseaudio -> pipewire-pulse)
+    sudo pacman -Syu --needed --noconfirm --ask 4 "${PACMAN_PKGS[@]}"
     ok "Đã cài xong các gói chính thức."
 
     ensure_aur_helper
     info "Cài đặt các gói AUR..."
     mapfile -t AUR_PKGS < <(read_pkg_list "$REPO_DIR/packages/aur.txt")
-    "$AUR_HELPER" -S --needed --noconfirm "${AUR_PKGS[@]}"
+    "$AUR_HELPER" -S --needed --noconfirm --ask 4 "${AUR_PKGS[@]}"
     ok "Đã cài xong các gói AUR."
 }
 
